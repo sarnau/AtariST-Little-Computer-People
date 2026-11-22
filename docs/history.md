@@ -1976,6 +1976,12 @@ name is read; real TOS on a floppy copes, Hatari's GEMDOS emulation
 apparently does not.  Test song playback from a floppy image, not a
 mounted folder, before suspecting the port.
 
+*Correction (2026-11-22):* from a floppy image the organ and in-range
+records play under both TOS 1.0 and TOS 1.04, so the floppy advice holds.
+But a floppy is not enough on TOS 1.04: a record pick past the last .SNG
+file hangs in the same "Bad file open" alert there -- an original bug,
+see "Four bugs confirmed in Hatari" below.
+
 **cp68 has no `defined()`.**  `#if defined(A) || defined(B)` does not
 fail the build loudly, it just makes the file MISS; collect the gates
 with separate `#ifdef`s instead.
@@ -2215,6 +2221,39 @@ Two harness traps, both of which cost real time:
     read a silent `breakpoint_hits` as "the code never executed" --
     corroborate with a screenshot, which is the stronger evidence
     anyway: the game's UI cannot render without its main having run.
+
+## Four bugs confirmed in Hatari (2026-11-22)
+
+Four original bugs found by reading the code (docs/BUGS.md) were checked
+at run time.  Setup: a gated build (SKIP_TITLE, SKIP_COPYPROT) on a FAT12
+720 KB floppy image with the DATA files, including the original disk's
+HYBER (a resident with recordCount 28), launched from A:.  Load base
+0x12596 under TOS 1.04 (autostart) and 0x1126e under TOS 1.0, which has no
+autostart and was started from the desktop.  Random picks were forced with
+a breakpoint whose `:file` script sets d0 right after the rndRng call
+(`r d0=...`).
+
+- **Second phone call.**  Ctrl-C twice during one ring: eventQueue held
+  two ACTION_EVENT_PHONE_CALL entries (0x1E) with phoneRinging = 1, and a
+  breakpoint on answerPhone counted two runs.
+- **Records that never stop.**  After a record ended, songPlaying = 0 and
+  recordPlaying = 1, and PUT ON A RECORD was refused.
+- **The anthem's volume.**  Organ forced to STARSPAN.ORG: defVelocity
+  0x5B, defPsgVol 13.  He then played TANGO.SNG: defVelocity 0x7F,
+  defPsgVol still 13 (it was 15 after TANGO before the anthem).
+- **More records than songs.**  Record pick forced to 28: 27 Fsnext
+  calls on both ROMs (11 .SNG files).  TOS 1.0 leaves the DTA name as
+  TANGO.SNG and the record plays.  TOS 1.04 zeroes its first byte;
+  playSongFile's Fopen gets "\0ANGO.SNG", the "Bad file open. Try
+  re-booting." alert retries for ever, and frameCount stops.  Pick 11
+  (TANGO.SNG, inside the list) plays on TOS 1.04.  The first, unforced
+  TOS 1.04 run hit this naturally: 17 of HYBER's 28 picks are past the
+  end.
+
+Harness notes: Hatari MCP breakpoints set after restore_state never
+fired; boot fresh instead.  A GEMDOS trace is useless during play (the
+sound code calls Super twice per tick); breakpoints on GemdosOpcode
+count calls well.
 
 ## Issue log -- ALL CLOSED
 

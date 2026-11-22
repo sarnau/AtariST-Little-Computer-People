@@ -79,7 +79,9 @@ even woken up for it first.
 already **on** the phone, but not that it is already **ringing**.  Pressing
 Ctrl-C twice, or a random call arriving while it rings, queues a second call:
 after the first conversation he walks back, picks up the silent phone and
-talks again.  [`parts/handleKey.c`](../source/parts/handleKey.c),
+talks again.  Confirmed in Hatari: two Ctrl-C presses during one ring
+queued two calls, and `answerPhone` ran twice.
+[`parts/handleKey.c`](../source/parts/handleKey.c),
 [`sim.c`](../source/sim.c)
 
 ### Records that never stop
@@ -89,18 +91,34 @@ song ends.  After a record has played out, the record player's needle keeps
 sweeping in silence, he refuses to put on another record ("already playing"),
 and DANCE starts no music, so he dances for no time at all -- until he
 happens to pick STOP RECORD.  The flag is saved, so a game saved while a
-record played starts with a silent, spinning record player.
+record played starts with a silent, spinning record player.  Confirmed in
+Hatari: after a record ended, `recordPlaying` stayed 1 with no song playing,
+and PUT ON A RECORD was turned down.
 [`parts/playRecord.c`](../source/parts/playRecord.c),
 [`parts/danceToMusic.c`](../source/parts/danceToMusic.c),
 [`parts/stopRecord.c`](../source/parts/stopRecord.c)
 
-### More records than songs
+### More records than songs -- a hang on later TOS versions
 
-**Audible.**  The record picked is the n-th `.SNG` file on the disk, found by
-calling `Fsnext` n-1 times.  With more records in his collection than song
-files (every record delivery adds one), the search runs off the end, the
-directory entry keeps the last name, and every extra pick plays the last song
-on the disk.  [`parts/playRecord.c`](../source/parts/playRecord.c)
+**Audible on TOS 1.0; hangs the game on TOS 1.04.**  The record picked is the
+n-th `.SNG` file on the disk, found by calling `Fsnext` n-1 times, and the
+name is then read from the disk transfer area (DTA).  With more records in his
+collection than song files (every record delivery adds one; the disk has 11
+songs, and the sample resident on the original disk owns 28), the search runs
+off the end.  What happens next depends on the ROM:
+
+- **TOS 1.0**, which the game was written for: a failed `Fsnext` leaves the
+  DTA alone, so every extra pick replays the last song in the directory.
+- **TOS 1.04**: a failed `Fsnext` zeroes the first byte of the name.
+  `playSongFile` then tries to open `\0ANGO.SNG`, gets "Bad file open. Try
+  re-booting." with only a RETRY button, and retries for ever -- the game is
+  stuck.  With the sample resident, 17 of every 28 record picks do this.
+
+Confirmed in Hatari from a floppy image, by forcing the pick: record 28 made
+27 `Fsnext` calls on both ROMs; TOS 1.0 played TANGO.SNG, TOS 1.04 froze in
+the alert.  Record 11, inside the list, played on both.
+[`parts/playRecord.c`](../source/parts/playRecord.c),
+[`parts/playSongFile.c`](../source/parts/playSongFile.c)
 
 ### Small slips in his activities
 
@@ -280,7 +298,9 @@ Its last step, `defVelocity < 0x80`, compares a signed byte with -128 and is
 never true, so velocities 0x67..0x7F set no volume and keep the previous
 song's.  Every song on the disk uses 120 or 127 except STARSPAN.ORG (91,
 volume 13): once he has played it on the organ, every later song plays at 13
-instead of 15 until the game restarts.
+instead of 15 until the game restarts.  Confirmed in Hatari: after
+STARSPAN.ORG (velocity 91, volume 13) he played TANGO.SNG; the velocity
+became 127 but the volume stayed 13.
 [`parts/parseSongHeader.c`](../source/parts/parseSongHeader.c)
 
 ### A song header it cannot read hangs it

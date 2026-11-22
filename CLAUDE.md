@@ -152,7 +152,9 @@ Traps worth knowing (details in history, "Running it under Hatari" and
   and use value-change breakpoints for short-lived flags.
 - Song actions (record, organ) hang in an invisible "cannot open" alert
   when run from a mounted host folder -- likely Hatari's GEMDOS
-  emulation; test song playback from a floppy image.
+  emulation; test song playback from a floppy image.  On TOS 1.04 a
+  record pick past the last .SNG hangs the same way even from a floppy
+  (an original bug, docs/BUGS.md).
 - `PLAY GAME` reaches the minigame menu after a long walk; press the
   digit once (keys buffer and replay).
 
