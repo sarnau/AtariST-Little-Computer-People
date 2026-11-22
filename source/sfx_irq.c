@@ -27,8 +27,9 @@ startSfx()
         if (songPlaying != NO)
                 return;
 
-        /* Only preempt for a strictly higher priority (lower number);
-           the priority table is re-read for the store. */
+        /* Preempt for an equal or higher priority (lower or equal
+           number); only a lower one is dropped.  The priority table
+           is re-read for the store. */
         if (sfxPlaying != NO) {
                 if (sfxPriority[sfxReqId] > sfxCurPrio)
                         return;

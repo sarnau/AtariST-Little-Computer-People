@@ -49,9 +49,10 @@ unsigned char * p;
                         else if (defVelocity < 0x37) defPsgVol = 9;
                         else if (defVelocity < 0x57) defPsgVol = 11;
                         else if (defVelocity < 0x67) defPsgVol = 13;
-                        /* Alcyon narrows 0x80 to a signed byte, so
-                           this compare is trivially true and the
-                           store is dead -- kept, the original has it. */
+                        /* Alcyon narrows 0x80 to a signed byte (-128),
+                           so this compare is never true and the store
+                           is dead: velocities 0x67..0x7F keep the last
+                           song's defPsgVol.  The original has it. */
                         else if (defVelocity < 0x80) defPsgVol = 15;
                         p += 3;
                         break;

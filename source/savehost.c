@@ -130,8 +130,9 @@ short   handle;
    host libc does not share: TOS looks the pointer up in its own block
    list and ignores anything it did not hand out.  The port relies on
    that -- unpackFile frees the buffer pointer its nibble loop has already
-   walked forward (the original keeps no saved copy), which is
-   harmless on the ST and an abort() on macOS.  So Mfree frees only
+   walked forward (the original keeps no saved copy).  On the ST that
+   Mfree fails quietly and the block leaks; on macOS free() would
+   abort.  So Mfree frees only
    blocks Malloc actually returned. */
 #define MAX_HOST_BLOCKS 64
 static void *   host_blocks[MAX_HOST_BLOCKS];     /* blocks Malloc handed out; NULL = free slot */
